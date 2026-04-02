@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Dossier Médical SF</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #0d0d0d;
+    color: white;
+    text-align: center;
+}
+
+.container {
+    width: 360px;
+    margin: auto;
+    background: #1a1a1a;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 0 25px red;
+}
+
+input, select {
+    width: 90%;
+    margin: 5px;
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+}
+
+button {
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    background: red;
+    color: white;
+    font-size: 16px;
+}
+
+.result {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.ok { background: green; }
+.warn { background: orange; }
+.danger { background: darkred; }
+
+textarea {
+    width: 90%;
+    height: 160px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>🚒 Dossier Médical SF</h2>
+
+<input id="nom" placeholder="Nom">
+<input id="prenom" placeholder="Prénom">
+<input id="naissance" placeholder="Date de naissance">
+
+<h3>🩺 Constantes</h3>
+<input id="fc" placeholder="FC (bpm)">
+<input id="spo2" placeholder="SpO2 (%)">
+<input id="temp" placeholder="Température (ex: 38.5)">
+<input id="resp" placeholder="Respiration">
+<input id="gly" placeholder="Glycémie (g/L)">
+
+<h3>🩹 Blessure</h3>
+<select id="blessure">
+<option>Aucune</option>
+<option>Coupure</option>
+<option>Brûlure</option>
+<option>Fracture</option>
+<option>Inconscient</option>
+<option>Hémorragie</option>
+</select>
+
+<button onclick="analyser()">Analyser</button>
+
+<div id="resultat" class="result"></div>
+
+<textarea id="copie"></textarea>
+<button onclick="copier()">📋 Copier</button>
+
+</div>
+
+<!-- 🔊 Sons -->
+<audio id="bip">
+<source src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg">
+</audio>
+
+<audio id="alarme">
+<source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg">
+</audio>
+
+<script>
+
+function analyser() {
+
+    document.getElementById("bip").play().catch(()=>{});
+
+    let nom = document.getElementById("nom").value;
+    let prenom = document.getElementById("prenom").value;
+    let naissance = document.getElementById("naissance").value;
+
+    let fc = parseInt(document.getElementById("fc").value);
+    let spo2 = parseInt(document.getElementById("spo2").value);
+    let temp = parseFloat(document.getElementById("temp").value);
+    let resp = parseInt(document.getElementById("resp").value);
+    let gly = parseFloat(document.getElementById("gly").value);
+    let blessure = document.getElementById("blessure").value;
+
+    if (!fc || !spo2 || !temp) {
+        alert("Remplis les constantes !");
+        return;
+    }
+
+    let diagnostics = [];
+
+    if (fc > 100) diagnostics.push("Tachycardie");
+    if (fc < 60) diagnostics.push("Bradycardie");
+
+    if (spo2 < 95) diagnostics.push("Hypoxie");
+
+    if (temp > 38) diagnostics.push("Hyperthermie");
+    if (temp < 35) diagnostics.push("Hypothermie");
+
+    if (resp > 20) diagnostics.push("Tachypnée");
+    if (resp < 10) diagnostics.push("Bradypnée");
+
+    if (gly < 0.7) diagnostics.push("Hypoglycémie");
+    if (gly > 1.1) diagnostics.push("Hyperglycémie");
+
+    if (blessure !== "Aucune") diagnostics.push("Traumatisme : " + blessure);
+
+    let conclusion = "";
+    let classe = "";
+
+    if (
+        spo2 < 90 ||
+        fc > 140 ||
+        blessure === "Hémorragie" ||
+        blessure === "Inconscient"
+    ) {
+        conclusion = "🚨 URGENCE VITALE";
+        classe = "danger";
+        document.getElementById("alarme").play().catch(()=>{});
+    }
+    else if (diagnostics.length > 0) {
+        conclusion = "⚠️ État à surveiller";
+        classe = "warn";
+    }
+    else {
+        conclusion = "✅ État stable";
+        classe = "ok";
+    }
+
+    document.getElementById("resultat").textContent = conclusion;
+    document.getElementById("resultat").className = "result " + classe;
+
+    let dossier = `
+--- DOSSIER SF ---
+Nom : ${nom}
+Prénom : ${prenom}
+Naissance : ${naissance}
+
+Constantes :
+FC : ${fc}
+SpO2 : ${spo2}
+Temp : ${temp}
+Resp : ${resp}
+Gly : ${gly}
+
+Diagnostics :
+${diagnostics.join(", ") || "Aucun"}
+
+Conclusion : ${conclusion}
+-------------------
+`;
+
+    document.getElementById("copie").value = dossier;
+}
+
+function copier() {
+    let texte = document.getElementById("copie").value;
+    navigator.clipboard.writeText(texte);
+    alert("Copié !");
+}
+
+</script>
+
+</body>
+</html>
